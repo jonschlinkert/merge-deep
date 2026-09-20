@@ -198,4 +198,26 @@ describe('mergeDeep', function() {
     rectangle.move(10, 20);
     assert.equal(rectangle.position(), '(10, 20)');
   });
+
+  it('should replace functions instead of merging into them (#3)', function() {
+    var a = function() { return 1; };
+    var b = function() { return 2; };
+    var c = function() { return 3; };
+    var d = function() { return 4; };
+    var actual = merge({ a: a, b: b }, { b: c, c: d });
+    assert.strictEqual(actual.b(), 3);
+    assert.strictEqual(actual.a(), 1);
+    assert.strictEqual(actual.c(), 4);
+  });
+
+  it('should replace a function with a plain object and vice versa', function() {
+    var fn = function() { return 9; };
+    var actual1 = merge({ a: { x: 1 } }, { a: fn });
+    assert.strictEqual(typeof actual1.a, 'function');
+    assert.strictEqual(actual1.a(), 9);
+
+    var actual2 = merge({ a: fn }, { a: { x: 2 } });
+    assert.deepEqual(actual2.a, { x: 2 });
+  });
+
 });

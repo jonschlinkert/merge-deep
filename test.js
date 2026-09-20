@@ -147,6 +147,39 @@ describe('mergeDeep', function() {
     assert.notEqual(actual.constructor.keys, 42);
   });
 
+  it('should not override Object.prototype methods on the result', function() {
+    var protoToString = Object.prototype.toString;
+    var protoValueOf = Object.prototype.valueOf;
+    var protoHasOwn = Object.prototype.hasOwnProperty;
+
+    var result = merge({ title: 'Hello', a: 1 }, {
+      toString: 'hacked',
+      valueOf: 'hacked',
+      hasOwnProperty: 'x',
+      extra: 'ok'
+    });
+
+    assert.equal(result.title, 'Hello');
+    assert.equal(result.a, 1);
+    assert.equal(result.extra, 'ok');
+    assert.equal(typeof result.toString, 'function');
+    assert.equal(typeof result.valueOf, 'function');
+    assert.equal(typeof result.hasOwnProperty, 'function');
+    assert.equal(String(result), '[object Object]');
+    assert.strictEqual(result.hasOwnProperty('a'), true);
+    assert.strictEqual(result.hasOwnProperty('toString'), false);
+    assert.strictEqual(result.hasOwnProperty('valueOf'), false);
+    assert.strictEqual(result.hasOwnProperty('hasOwnProperty'), false);
+    assert.strictEqual(Object.prototype.toString, protoToString);
+    assert.strictEqual(Object.prototype.valueOf, protoValueOf);
+    assert.strictEqual(Object.prototype.hasOwnProperty, protoHasOwn);
+
+    var nested = merge({ a: { title: 'x' } }, { a: { toString: 'hacked' } });
+    assert.equal(nested.a.title, 'x');
+    assert.equal(typeof nested.a.toString, 'function');
+    assert.equal(String(nested.a), '[object Object]');
+  });
+
   it('should allow being used for custom constructors', function() {
     // The following setup code is a simple way to demonstrate multiple inheritance by merging the prototype of one class onto another
     function Shape() {

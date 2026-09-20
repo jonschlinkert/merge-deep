@@ -198,4 +198,56 @@ describe('mergeDeep', function() {
     rectangle.move(10, 20);
     assert.equal(rectangle.position(), '(10, 20)');
   });
+
+  // https://github.com/jonschlinkert/merge-deep/issues/11
+  it('should preserve enumerable symbol keys from the target', function() {
+    if (typeof Symbol === 'undefined') return this.skip();
+    var mySymbol = Symbol('mySymbol');
+    var x = { value: 42 };
+    x[mySymbol] = 'hello';
+    var y = { other: 33 };
+    var z = merge(x, y);
+    assert.equal(z.value, 42);
+    assert.equal(z.other, 33);
+    assert.equal(z[mySymbol], 'hello');
+    assert.deepEqual(Object.getOwnPropertySymbols(z), [mySymbol]);
+  });
+
+  it('should merge enumerable symbol keys from sources', function() {
+    if (typeof Symbol === 'undefined') return this.skip();
+    var a = Symbol('a');
+    var b = Symbol('b');
+    var left = { value: 1 };
+    left[a] = 'from-left';
+    var right = { other: 2 };
+    right[b] = 'from-right';
+    right[a] = 'override-a';
+    var z = merge(left, right);
+    assert.equal(z.value, 1);
+    assert.equal(z.other, 2);
+    assert.equal(z[a], 'override-a');
+    assert.equal(z[b], 'from-right');
+  });
+
+  it('should deep-merge plain objects under symbol keys', function() {
+    if (typeof Symbol === 'undefined') return this.skip();
+    var nest = Symbol('nest');
+    var left = {};
+    left[nest] = { a: 1, keep: true };
+    var right = {};
+    right[nest] = { a: 2, add: true };
+    var z = merge(left, right);
+    assert.deepEqual(z[nest], { a: 2, keep: true, add: true });
+  });
+
+  it('should not copy non-enumerable symbol keys', function() {
+    if (typeof Symbol === 'undefined') return this.skip();
+    var hidden = Symbol('hidden');
+    var src = { visible: 1 };
+    Object.defineProperty(src, hidden, { value: 'nope', enumerable: false });
+    var z = merge({}, src);
+    assert.equal(z.visible, 1);
+    assert.equal(z[hidden], undefined);
+    assert.deepEqual(Object.getOwnPropertySymbols(z), []);
+  });
 });

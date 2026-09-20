@@ -17,6 +17,10 @@ module.exports = function mergeDeep(orig, objects) {
   }
 
   var target = clone(orig);
+  // clone-deep (and for-in) omit symbol keys; restore enumerable own symbols
+  // from the original so they survive the initial clone.
+  copySymbols(orig, target);
+
   var len = arguments.length;
   var idx = 0;
 
@@ -36,18 +40,59 @@ function merge(target, obj) {
       continue;
     }
 
-    var oldVal = obj[key];
-    var newVal = target[key];
-
-    if (isObject(newVal) && isObject(oldVal)) {
-      target[key] = merge(newVal, oldVal);
-    } else if (Array.isArray(newVal)) {
-      target[key] = union([], newVal, oldVal);
-    } else {
-      target[key] = clone(oldVal);
-    }
+    assign(target, obj, key);
   }
+
+  // Also merge enumerable own symbol keys (for-in never visits them).
+  mergeSymbols(target, obj);
   return target;
+}
+
+function assign(target, obj, key) {
+  var oldVal = obj[key];
+  var newVal = target[key];
+
+  if (isObject(newVal) && isObject(oldVal)) {
+    target[key] = merge(newVal, oldVal);
+  } else if (Array.isArray(newVal)) {
+    target[key] = union([], newVal, oldVal);
+  } else {
+    target[key] = clone(oldVal);
+  }
+}
+
+function mergeSymbols(target, obj) {
+  if (typeof Object.getOwnPropertySymbols !== 'function') {
+    return;
+  }
+
+  var symbols = Object.getOwnPropertySymbols(obj);
+  for (var i = 0; i < symbols.length; i++) {
+    var sym = symbols[i];
+    if (!isEnumerable(obj, sym)) {
+      continue;
+    }
+    assign(target, obj, sym);
+  }
+}
+
+function copySymbols(src, dest) {
+  if (src == null || typeof Object.getOwnPropertySymbols !== 'function') {
+    return;
+  }
+
+  var symbols = Object.getOwnPropertySymbols(src);
+  for (var i = 0; i < symbols.length; i++) {
+    var sym = symbols[i];
+    if (!isEnumerable(src, sym)) {
+      continue;
+    }
+    dest[sym] = clone(src[sym]);
+  }
+}
+
+function isEnumerable(obj, key) {
+  return Object.prototype.propertyIsEnumerable.call(obj, key);
 }
 
 function hasOwn(obj, key) {

@@ -39,7 +39,10 @@ function merge(target, obj) {
     var oldVal = obj[key];
     var newVal = target[key];
 
-    if (isObject(newVal) && isObject(oldVal)) {
+    // Only deep-merge plain objects. Functions (and other non-plain values)
+    // must replace, otherwise merge() walks enumerable keys on the function
+    // and leaves the earlier function in place (see #3).
+    if (isPlainObject(newVal) && isPlainObject(oldVal)) {
       target[key] = merge(newVal, oldVal);
     } else if (Array.isArray(newVal)) {
       target[key] = union([], newVal, oldVal);
@@ -56,6 +59,10 @@ function hasOwn(obj, key) {
 
 function isObject(val) {
   return typeOf(val) === 'object' || typeOf(val) === 'function';
+}
+
+function isPlainObject(val) {
+  return Object.prototype.toString.call(val) === '[object Object]';
 }
 
 function isValidKey(key) {

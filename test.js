@@ -198,4 +198,22 @@ describe('mergeDeep', function() {
     rectangle.move(10, 20);
     assert.equal(rectangle.position(), '(10, 20)');
   });
+  it('should not merge Object.prototype method keys', function() {
+    var merged = merge({title: 'Hello'}, {
+      toString: 'hacked',
+      valueOf: 'hacked',
+      hasOwnProperty: 'x',
+      isPrototypeOf: 'x',
+      propertyIsEnumerable: 'x',
+      toLocaleString: 'x'
+    });
+    assert.equal(merged.title, 'Hello');
+    assert.equal(typeof merged.toString, 'function');
+    assert.equal(String(merged), '[object Object]');
+    assert.equal(merged.hasOwnProperty('title'), true);
+    assert.equal(Object.prototype.hasOwnProperty.call(merged, 'toString'), false);
+    assert.equal(Object.prototype.hasOwnProperty.call(merged, 'valueOf'), false);
+    assert.equal(Object.prototype.hasOwnProperty.call(merged, 'hasOwnProperty'), false);
+  });
+
 });

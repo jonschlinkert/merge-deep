@@ -59,5 +59,13 @@ function isObject(val) {
 }
 
 function isValidKey(key) {
-  return key !== '__proto__' && key !== 'constructor' && key !== 'prototype';
+  return key !== '__proto__'
+    && key !== 'constructor'
+    && key !== 'prototype'
+    && key !== 'toString'
+    && key !== 'valueOf'
+    && key !== 'hasOwnProperty'
+    && key !== 'isPrototypeOf'
+    && key !== 'propertyIsEnumerable'
+    && key !== 'toLocaleString';
 }
